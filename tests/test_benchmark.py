@@ -1,0 +1,20 @@
+import pytest
+
+from scripts import benchmark
+
+pytestmark = pytest.mark.db
+
+
+def test_benchmark_runs_and_reports_no_errors(clean_db, tmp_path):
+    out = tmp_path / "bench.md"
+    report = benchmark.main(["--sizes", "20", "--requests", "5", "--output", str(out)])
+    assert out.read_text(encoding="utf-8") == report
+    row = next(line for line in report.splitlines() if line.startswith("| 20 "))
+    assert row.endswith("| 0/9 (0.0%) |")  # 1 import + 3 roles + 5 matches, all succeeded
+
+
+def test_percentile_and_synthetic_rows():
+    assert benchmark.percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95) == 10
+    assert benchmark.percentile([5.0], 50) == 5.0
+    rows = benchmark.synthetic_rows(120)
+    assert len({r["email"] for r in rows}) == 120
