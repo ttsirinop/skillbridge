@@ -162,20 +162,29 @@ requests at each size. **It deletes all data in the configured database**, so ru
 scratch database. The `ai-model` CI job runs it with the real Sentence-BERT model on every push and
 posts the results to the job summary and the `benchmark` artifact.
 
-Pipeline-only results (model cost removed with `EMBEDDING_BACKEND=hashing`; Python 3.13, 2 CPUs,
-PostgreSQL 16 + pgvector 0.6, in-process client):
+Results with the real Sentence-BERT model (`sbert:all-MiniLM-L6-v2`, GitHub Actions runner, Python
+3.11, 4 CPUs, PostgreSQL 16 + pgvector, in-process client, 50 match requests per size):
 
 | Profiles | Import time | Import rate | Match p50 | Match p95 | Match max | Error rate |
 |---:|---:|---:|---:|---:|---:|---:|
-| 50 | 0.14 s | 345 rows/s | 23.5 ms | 26.7 ms | 28.4 ms | 0/54 (0.0%) |
-| 500 | 0.43 s | 1,171 rows/s | 26.1 ms | 29.9 ms | 30.7 ms | 0/54 (0.0%) |
-| 2,000 | 1.96 s | 1,021 rows/s | 31.2 ms | 38.4 ms | 41.8 ms | 0/55 (0.0%) |
+| 50 | 0.36 s | 139 rows/s | 13.9 ms | 16.2 ms | 18.4 ms | 0/54 (0.0%) |
+| 500 | 2.90 s | 172 rows/s | 14.5 ms | 16.4 ms | 22.2 ms | 0/54 (0.0%) |
+| 2,000 | 11.05 s | 181 rows/s | 18.9 ms | 20.4 ms | 156.2 ms | 0/55 (0.0%) |
 
-Match latency grows by about 8 ms from 50 to 2,000 profiles, which is the HNSW index doing its job.
-With the real model, import time is dominated by embedding the profiles, and each match request also
-embeds the role when it changes.
+The model loads in about 2.6 seconds on first use.
 
-## Branching and pull requests
+What the numbers show:
+
+- **Matching scales well.** Going from 50 to 2,000 profiles (40 times the data) raises the median
+  match time by 5 ms, because the HNSW index searches only a small part of the table. All 163 requests
+  succeeded.
+- **Import is the bottleneck.** About 180 profiles per second, almost all of it spent embedding
+  profiles with the model. A full 1,000-row file takes about 5.5 seconds, which is acceptable for a
+  batch upload but is why re-embedding should move to a background job before larger deployments.
+- **One slow outlier.** The 156 ms maximum at 2,000 profiles was a single request, while p95 stayed at
+  20 ms. It's most likely a database or garbage-collection pause, and worth watching in production.
+
+## Branching and pull requests## Branching and pull requests
 
 - `main`: release-ready code only (tagged releases, e.g. `v0.1.0-alpha`)
 - `develop`: integration branch; all feature work merges here first

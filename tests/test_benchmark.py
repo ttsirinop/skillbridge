@@ -5,7 +5,9 @@ from scripts import benchmark
 pytestmark = pytest.mark.db
 
 
-def test_benchmark_runs_and_reports_no_errors(clean_db, tmp_path):
+def test_benchmark_runs_and_reports_no_errors(clean_db, tmp_path, monkeypatch):
+    # Keep this small test run out of the CI job summary, which is for the real benchmark.
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     out = tmp_path / "bench.md"
     report = benchmark.main(["--sizes", "20", "--requests", "5", "--output", str(out)])
     assert out.read_text(encoding="utf-8") == report
