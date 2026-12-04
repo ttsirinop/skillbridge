@@ -17,3 +17,13 @@ markers = [
     "db: needs a PostgreSQL + pgvector database",
     "ai: runs the real Sentence-BERT model (needs requirements-ai.txt)",
 ]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+# CI fails if line coverage of the app drops below this.
+fail_under = 85
+show_missing = true
+skip_empty = true
