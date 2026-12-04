@@ -155,7 +155,7 @@ runs the tests marked `ai` (`pytest -m ai`) on every push, so the AI feature its
 
 | Metric | Result | Where it comes from |
 |---|---|---|
-| Automated tests | 31 pass in the main job, plus the real-model test in the `ai-model` job | `pytest -v` in CI |
+| Automated tests | All pass in the main job (32 at this release), plus the real-model test in the `ai-model` job | `pytest -v` in CI |
 | Test coverage | 92% of `app/` (statements and branches), minimum 85% enforced | `pytest --cov`; HTML report uploaded as the `coverage-report` CI artifact |
 | Lint and security rules | 0 findings (style, bugbear, Bandit `S` rules) | `ruff check .` in CI |
 | Contract drift | Code and `docs/openapi.json` checked for differences on every run | `tests/test_openapi.py` |
@@ -163,7 +163,7 @@ runs the tests marked `ai` (`pytest -m ai`) on every push, so the AI feature its
 
 ### Performance benchmark
 
-`python -m scripts.benchmark` imports synthetic profiles (50, 500, and 2,000), then times 50 match
+`python -m scripts.benchmark --yes` imports synthetic profiles (50, 500, and 2,000), then times 50 match
 requests at each size. **It deletes all data in the configured database**, so run it against a
 scratch database. The `ai-model` CI job runs it with the real Sentence-BERT model on every push and
 posts the results to the job summary and the `benchmark` artifact.
