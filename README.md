@@ -1,20 +1,26 @@
-# SkillBridge (Alpha)
+# SkillBridge
 
 SkillBridge matches employees to open internal project roles. It turns each employee's skill profile
 and each role's requirements into Sentence-BERT embeddings, then uses pgvector similarity search to
 recommend the closest internal candidates.
 
-CMSC 495 team project. Alpha release for Unit 5, extended with quality metrics and a user manual for
-the final release.
+CMSC 495 team project. Final release: [`v1.0.0`](https://github.com/ttsirinop/skillbridge/releases/tag/v1.0.0)
+(Alpha for Unit 5: `v0.1.0-alpha`).
 
 - **Using SkillBridge** (HR administrators and project managers): [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
 - **API reference:** `docs/openapi.json`, or the interactive page at `/docs` when the app is running
+- **CI/CD pipeline and evidence** (screenshots, coverage, benchmark): [docs/CI_CD.md](docs/CI_CD.md)
 
-| Team member | Role | Owns |
+## Team and contributions
+
+| Team member | Role | Contributions |
 |---|---|---|
-| Thitti | Lead Architect | Repo structure, database schema, CI pipeline, README, review follow-ups (PR #2), release |
-| Jamari | Interface Designer | Profile and role API, CSV import, OpenAPI spec, matching engine and endpoint, benchmarks, coverage, user manual |
-| Camden | Integration Lead | AI matching engine (covered by Thitti and Jamari for the Alpha) |
+| Thitti Sirinopwongsagon ([@ttsirinop](https://github.com/ttsirinop)) | Lead Architect | Repository structure, PostgreSQL + pgvector schema, GitHub Actions pipeline, README, PR template and review checklist; review follow-ups (PR #2); formal reviews of PR #1 and PR #5; releases `v0.1.0-alpha` and `v1.0.0`; CI/CD evidence (`docs/CI_CD.md`) |
+| Jamari Smith ([@JSmith0910](https://github.com/JSmith0910)) | Interface Designer | Profile and role API, CSV import, OpenAPI spec and drift test, CODEOWNERS, AI matching engine and endpoint (PR #1); coverage gate, performance benchmark, and user manual (PR #5); formal review of the database layer and CI (issue #4); approval of PR #2; video plan and script |
+| Camden Smith ([@CamdenSmithh](https://github.com/CamdenSmithh)) | Integration Lead | Formal peer review of PR #1 (code quality, security, performance, integration, documentation). The AI matching work planned for this role was covered by Thitti and Jamari for the Alpha. |
+
+Earlier design work (pitch, backlog, architecture and UML, interface contracts) was split by the same
+roles in Units 1 to 4.
 
 ## Architecture
 
@@ -186,7 +192,7 @@ What the numbers show:
 
 ## Branching and pull requests
 
-- `main`: release-ready code only (tagged releases, e.g. `v0.1.0-alpha`)
+- `main`: release-ready code only (tagged releases: `v0.1.0-alpha`, `v1.0.0`)
 - `develop`: integration branch; all feature work merges here first
 - `feature/<short-name>`: one branch per task, branched from `develop`
 
@@ -216,7 +222,7 @@ any AI-generated code in it.
 - Match results store the model version, so recommendations can be audited for bias and traced to
   the model that produced them.
 
-## Known limitations and technical debt (Alpha)
+## Known limitations and technical debt
 
 - No authentication yet, so any client can read and write profiles.
 - Embeddings are created on the request path. If the model changes, the first match request
