@@ -184,7 +184,7 @@ What the numbers show:
 - **One slow outlier.** The 156 ms maximum at 2,000 profiles was a single request, while p95 stayed at
   20 ms. It's most likely a database or garbage-collection pause, and worth watching in production.
 
-## Branching and pull requests## Branching and pull requests
+## Branching and pull requests
 
 - `main`: release-ready code only (tagged releases, e.g. `v0.1.0-alpha`)
 - `develop`: integration branch; all feature work merges here first
