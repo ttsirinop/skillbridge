@@ -1,7 +1,7 @@
 """Measure SkillBridge's performance and reliability through its public API.
 
-    python -m scripts.benchmark                      # default sizes 50, 500, 2000
-    python -m scripts.benchmark --sizes 50 --requests 20 --output docs/benchmarks-local.md
+    python -m scripts.benchmark --yes                # default sizes 50, 500, 2000
+    python -m scripts.benchmark --yes --sizes 50 --requests 20 --output docs/benchmarks-local.md
 
 For each dataset size it resets the tables, imports that many synthetic profiles through
 POST /profiles/import, creates three roles, then times repeated GET /roles/{id}/matches calls.
@@ -12,7 +12,8 @@ model, and the database, but not network time. Results depend on the backend in 
 "sbert" measures the real model, "hashing" measures the pipeline with the model cost removed.
 CI runs this with the real model and posts the table to the job summary.
 
-WARNING: this deletes all profiles, roles, and match results in the configured database.
+WARNING: this deletes all profiles, roles, and match results in the configured database, so it
+refuses to run unless you pass --yes. Point DATABASE_URL at a scratch database first.
 """
 
 import argparse
@@ -21,6 +22,7 @@ import io
 import os
 import platform
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -151,7 +153,19 @@ def main(argv: list[str] | None = None) -> str:
     parser.add_argument("--sizes", default="50,500,2000", help="comma-separated profile counts")
     parser.add_argument("--requests", type=int, default=50, help="match requests per size")
     parser.add_argument("--output", type=Path, help="also write the markdown table to this file")
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="confirm that every profile, role, and match result in DATABASE_URL may be deleted",
+    )
     args = parser.parse_args(argv)
+
+    if not args.yes:
+        target = get_settings().database_url.rsplit("@", 1)[-1]
+        sys.exit(
+            f"Refusing to run: the benchmark deletes all SkillBridge data in {target}.\n"
+            "Point DATABASE_URL at a scratch database, then rerun with --yes."
+        )
 
     init_schema()
     get_encoder.cache_clear()
