@@ -4,12 +4,16 @@ SkillBridge matches employees to open internal project roles. It turns each empl
 and each role's requirements into Sentence-BERT embeddings, then uses pgvector similarity search to
 recommend the closest internal candidates.
 
-CMSC 495 team project. Alpha release for Unit 5.
+CMSC 495 team project. Alpha release for Unit 5, extended with quality metrics and a user manual for
+the final release.
+
+- **Using SkillBridge** (HR administrators and project managers): [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
+- **API reference:** `docs/openapi.json`, or the interactive page at `/docs` when the app is running
 
 | Team member | Role | Owns |
 |---|---|---|
-| Thitti | Lead Architect | Repo structure, database schema, CI pipeline, README |
-| Jamari | Interface Designer | Profile and role API, CSV import, OpenAPI spec, matching endpoint |
+| Thitti | Lead Architect | Repo structure, database schema, CI pipeline, README, review follow-ups (PR #2), release |
+| Jamari | Interface Designer | Profile and role API, CSV import, OpenAPI spec, matching engine and endpoint, benchmarks, coverage, user manual |
 | Camden | Integration Lead | AI matching engine (covered by Thitti and Jamari for the Alpha) |
 
 ## Architecture
@@ -127,6 +131,12 @@ ruff check .
 pytest -v
 ```
 
+With coverage (CI requires at least 85% line coverage of `app/`):
+
+```bash
+pytest --cov
+```
+
 Tests marked `db` need a running database and `DATABASE_URL` set. Without it they're skipped locally.
 GitHub Actions runs all of them on every push and pull request to `main` and `develop`, using a
 pgvector service container.
@@ -134,6 +144,45 @@ pgvector service container.
 The test suite uses `EMBEDDING_BACKEND=hashing`, a deterministic stand-in for the model, so most tests
 run in seconds without PyTorch. A second CI job, `ai-model`, installs the real Sentence-BERT model and
 runs the tests marked `ai` (`pytest -m ai`) on every push, so the AI feature itself is always tested.
+
+## Quality metrics
+
+| Metric | Result | Where it comes from |
+|---|---|---|
+| Automated tests | 31 pass in the main job, plus the real-model test in the `ai-model` job | `pytest -v` in CI |
+| Test coverage | 92% of `app/` (statements and branches), minimum 85% enforced | `pytest --cov`; HTML report uploaded as the `coverage-report` CI artifact |
+| Lint and security rules | 0 findings (style, bugbear, Bandit `S` rules) | `ruff check .` in CI |
+| Contract drift | Code and `docs/openapi.json` checked for differences on every run | `tests/test_openapi.py` |
+| Code reviews | Formal reviews on PR #1 and issue #4; PR #2 approved by the code owner | GitHub pull requests and issues |
+
+### Performance benchmark
+
+`python -m scripts.benchmark` imports synthetic profiles (50, 500, and 2,000), then times 50 match
+requests at each size. **It deletes all data in the configured database**, so run it against a
+scratch database. The `ai-model` CI job runs it with the real Sentence-BERT model on every push and
+posts the results to the job summary and the `benchmark` artifact.
+
+Results with the real Sentence-BERT model (`sbert:all-MiniLM-L6-v2`, GitHub Actions runner, Python
+3.11, 4 CPUs, PostgreSQL 16 + pgvector, in-process client, 50 match requests per size):
+
+| Profiles | Import time | Import rate | Match p50 | Match p95 | Match max | Error rate |
+|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 0.36 s | 139 rows/s | 13.9 ms | 16.2 ms | 18.4 ms | 0/54 (0.0%) |
+| 500 | 2.90 s | 172 rows/s | 14.5 ms | 16.4 ms | 22.2 ms | 0/54 (0.0%) |
+| 2,000 | 11.05 s | 181 rows/s | 18.9 ms | 20.4 ms | 156.2 ms | 0/55 (0.0%) |
+
+The model loads in about 2.6 seconds on first use.
+
+What the numbers show:
+
+- **Matching scales well.** Going from 50 to 2,000 profiles (40 times the data) raises the median
+  match time by 5 ms, because the HNSW index searches only a small part of the table. All 163 requests
+  succeeded.
+- **Import is the bottleneck.** About 180 profiles per second, almost all of it spent embedding
+  profiles with the model. A full 1,000-row file takes about 5.5 seconds, which is acceptable for a
+  batch upload but is why re-embedding should move to a background job before larger deployments.
+- **One slow outlier.** The 156 ms maximum at 2,000 profiles was a single request, while p95 stayed at
+  20 ms. It's most likely a database or garbage-collection pause, and worth watching in production.
 
 ## Branching and pull requests
 

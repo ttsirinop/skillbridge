@@ -44,14 +44,47 @@ jobs:
       - name: Lint
         run: ruff check .
 
-      - name: Test
-        run: pytest -v
+      - name: Test with coverage
+        run: pytest -v --cov --cov-report=term --cov-report=xml --cov-report=html
+
+      - name: Add coverage to the job summary
+        if: always()
+        run: |
+          echo "### Test coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          coverage report >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            htmlcov/
 
   # Runs the real Sentence-BERT model so the AI feature itself is tested on every push.
   ai-model:
     runs-on: ubuntu-latest
 
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: skillbridge
+          POSTGRES_PASSWORD: skillbridge
+          POSTGRES_DB: skillbridge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U skillbridge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
+      DATABASE_URL: postgresql://skillbridge:skillbridge@localhost:5432/skillbridge
       EMBEDDING_BACKEND: sbert
       REQUIRE_SBERT: "1"   # fail, don't skip, if the model can't be installed
 
@@ -77,3 +110,13 @@ jobs:
 
       - name: Test the real model
         run: pytest -v -m ai
+
+      # Performance benchmark with the real model; the table appears in the job summary.
+      - name: Benchmark the real model
+        run: python -m scripts.benchmark --output benchmark.md
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: benchmark.md
