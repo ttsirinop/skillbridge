@@ -113,10 +113,12 @@ jobs:
 
       # Performance benchmark with the real model; the table appears in the job summary.
       - name: Benchmark the real model
-        run: python -m scripts.benchmark --output benchmark.md
+        run: python -m scripts.benchmark --yes --output benchmark.md
 
       - name: Upload benchmark results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: benchmark
           path: benchmark.md
+          if-no-files-found: warn

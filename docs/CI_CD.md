@@ -94,5 +94,5 @@ median as the headline number.
 - **CI runs:** <https://github.com/ttsirinop/skillbridge/actions>. Coverage and benchmark tables
   also appear in each run's job summary (visible when signed in to GitHub).
 - **Coverage locally:** `pytest --cov` (needs the database from the Install section).
-- **Benchmark locally:** `python -m scripts.benchmark`. **It deletes all data in the configured
+- **Benchmark locally:** `python -m scripts.benchmark --yes`. **It deletes all data in the configured
   database**, so run it against a scratch database, never the demo one.
